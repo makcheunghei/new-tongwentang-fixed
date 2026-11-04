@@ -1,5 +1,5 @@
-import type { LangType } from 'tongwen-core/dictionaries';
-import { dispatchBgAction } from '../../service/runtime/background';
+import { LangType } from 'tongwen-core/dictionaries';
+import { dispatchBgAction, type TextConversionMode } from '../../service/runtime/background';
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
@@ -55,11 +55,11 @@ const dispatchInput = (element: Element, value: string) => {
   element.dispatchEvent(event);
 };
 
-const convertTextControl = async (element: TextControl, target: LangType): Promise<void> => {
+const convertTextControl = async (element: TextControl, target: LangType, mode: TextConversionMode): Promise<void> => {
   if (element.disabled || element.readOnly || element.value.length === 0) return;
 
   const source = element.value;
-  const converted = await dispatchBgAction({ type: 'Convert', payload: { target, text: source } });
+  const converted = await dispatchBgAction({ type: 'Convert', payload: { target, text: source, mode } });
   if (!element.isConnected || element.value !== source || converted === source) return;
 
   const selectionStart = element.selectionStart;
@@ -83,7 +83,11 @@ const convertTextControl = async (element: TextControl, target: LangType): Promi
   dispatchInput(element, converted);
 };
 
-const convertContentEditable = async (element: HTMLElement, target: LangType): Promise<void> => {
+const convertContentEditable = async (
+  element: HTMLElement,
+  target: LangType,
+  mode: TextConversionMode,
+): Promise<void> => {
   const selection = window.getSelection();
   const range =
     selection && selection.rangeCount > 0 && element.contains(selection.getRangeAt(0).commonAncestorContainer)
@@ -93,7 +97,7 @@ const convertContentEditable = async (element: HTMLElement, target: LangType): P
 
   if (selectedText.length > 0) {
     const originalHtml = element.innerHTML;
-    const converted = await dispatchBgAction({ type: 'Convert', payload: { target, text: selectedText } });
+    const converted = await dispatchBgAction({ type: 'Convert', payload: { target, text: selectedText, mode } });
     if (
       !element.isConnected ||
       element.innerHTML !== originalHtml ||
@@ -129,7 +133,7 @@ const convertContentEditable = async (element: HTMLElement, target: LangType): P
   const sources = textNodes.map(node => node.nodeValue ?? '');
   const texts = await dispatchBgAction({
     type: 'NodesText',
-    payload: { target, texts: sources },
+    payload: { target, texts: sources, mode },
   });
 
   textNodes.forEach((node, index) => {
@@ -142,12 +146,14 @@ const convertContentEditable = async (element: HTMLElement, target: LangType): P
 
 export const handleTextarea = async (target: LangType): Promise<void> => {
   const element = getDeepActiveElement();
+  // Editing text should preserve the author's wording when simplifying characters.
+  const mode = target === LangType.t2s ? 'char' : 'phrase';
 
   if (isTextControl(element)) {
-    return convertTextControl(element, target);
+    return convertTextControl(element, target, mode);
   }
 
   if (element instanceof HTMLElement && element.isContentEditable) {
-    return convertContentEditable(element, target);
+    return convertContentEditable(element, target, mode);
   }
 };

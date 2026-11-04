@@ -6,10 +6,12 @@ import { browser } from '../browser';
 import type { ZhType } from '../tabs/tabs.constant';
 import type { ReqAction, ReqActionDispatcher, ReqActionHandler, TActionMap, TActionPayload } from './action';
 
+export type TextConversionMode = 'char' | 'phrase';
+
 export type BgActionMap = TActionMap<{
   UpdatePreference: TActionPayload<PreferenceUpdate, boolean>;
-  Convert: TActionPayload<{ target: LangType; text: string }, string>;
-  NodesText: TActionPayload<{ target: LangType; texts: string[] }, string[]>;
+  Convert: TActionPayload<{ target: LangType; text: string; mode?: TextConversionMode }, string>;
+  NodesText: TActionPayload<{ target: LangType; texts: string[]; mode?: TextConversionMode }, string[]>;
   FilterTarget: TActionPayload<void, FilterTarget | undefined>;
   ConvertClipboard: TActionPayload<LangType, void>;
   GetTarget: TActionPayload<{ zhType: ZhType }, MaybeTransTarget>;

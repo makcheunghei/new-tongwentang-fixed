@@ -32,12 +32,15 @@ export function mountRuntimeListener() {
           return getConverter().then(async converter =>
             handleBgReqAction(
               action,
-              action.payload.texts.map(text => converter.phrase(action.payload.target, text)),
+              action.payload.texts.map(text => converter[action.payload.mode ?? 'phrase'](action.payload.target, text)),
             ),
           );
         case 'Convert':
           return getConverter().then(async converter =>
-            handleBgReqAction(action, converter.phrase(action.payload.target, action.payload.text)),
+            handleBgReqAction(
+              action,
+              converter[action.payload.mode ?? 'phrase'](action.payload.target, action.payload.text),
+            ),
           );
         case 'ConvertClipboard':
           return handleBgReqAction(action, convertClipboard(action.payload));
