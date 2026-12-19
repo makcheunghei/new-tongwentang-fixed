@@ -42,6 +42,7 @@ describe('serialized preference writes', () => {
     ]);
     expect(saved).toBe(false);
     expect(pref.filter.rules).toEqual([rule]);
+    expect(writeStorage).toHaveBeenCalledTimes(1);
   });
   it('saves a filter against an unchanged baseline', async () => {
     const base = structuredClone(pref.filter);
@@ -52,5 +53,65 @@ describe('serialized preference writes', () => {
     writeStorage.mockRejectedValueOnce(new Error('quota'));
     await expect(updatePreference({ section: 'general', patch: { debugMode: true } })).rejects.toThrow('quota');
     await expect(updatePreference({ section: 'general', patch: { updateLangAttr: true } })).resolves.toBe(true);
+  });
+});
+
+describe('filter save conflicts', () => {
+  const ruleA = { id: 'first-rule', pattern: 'a.test', target: LangType.s2t, regexp: null };
+  const ruleB = { id: 'second-rule', pattern: 'b.test', target: LangType.t2s, regexp: null };
+
+  it('saves A and then adds B on the same page when storage returns reordered keys', async () => {
+    const base = structuredClone(pref.filter);
+    const first = { ...base, rules: [ruleA] };
+    await expect(updatePreference({ section: 'filter', base, value: first })).resolves.toBe(true);
+
+    // Chromium returns the stored object in a different key order. The page
+    // keeps its last submitted value as the baseline and prepends new rules.
+    const { chsTags, chtTags, enabled, rules } = pref.filter;
+    pref.filter = {
+      chsTags,
+      chtTags,
+      enabled,
+      rules: rules.map(({ id, pattern, regexp, target }) => ({ id, pattern, regexp, target })),
+    };
+    const second = { ...first, rules: [ruleB, ...first.rules] };
+    await expect(updatePreference({ section: 'filter', base: first, value: second })).resolves.toBe(true);
+    expect(writeStorage).toHaveBeenCalledTimes(2);
+    expect(pref.filter).toEqual(second);
+  });
+
+  it('ignores key order inside rule objects even when the outer keys are unchanged', async () => {
+    pref.filter.rules = [ruleA, ruleB];
+    const base = structuredClone(pref.filter);
+    const { id, pattern, regexp, target } = ruleB;
+    base.rules[1] = { target, regexp, pattern, id };
+    const value = { ...base, enabled: !base.enabled };
+    await expect(updatePreference({ section: 'filter', base, value })).resolves.toBe(true);
+    expect(writeStorage).toHaveBeenCalledExactlyOnceWith({ filter: value });
+  });
+
+  it.each(['rules', 'chtTags', 'chsTags'] as const)('rejects a change in %s order without writing', async key => {
+    pref.filter.rules = [ruleA, ruleB];
+    const base = structuredClone(pref.filter);
+    pref.filter[key].reverse();
+    const stored = structuredClone(pref.filter);
+    const value = { ...base, enabled: !base.enabled };
+    await expect(updatePreference({ section: 'filter', base, value })).resolves.toBe(false);
+    expect(writeStorage).not.toHaveBeenCalled();
+    expect(pref.filter).toEqual(stored);
+  });
+
+  it('keeps the first page’s changed target when a second page saves a stale baseline', async () => {
+    pref.filter.rules = [ruleA];
+    const base = structuredClone(pref.filter);
+    const first = { ...base, rules: [{ ...ruleA, target: LangType.t2s }] };
+    const second = { ...base, rules: [ruleB, ruleA] };
+    const saved = await Promise.all([
+      updatePreference({ section: 'filter', base, value: first }),
+      updatePreference({ section: 'filter', base, value: second }),
+    ]);
+    expect(saved).toEqual([true, false]);
+    expect(writeStorage).toHaveBeenCalledExactlyOnceWith({ filter: first });
+    expect(pref.filter).toEqual(first);
   });
 });
