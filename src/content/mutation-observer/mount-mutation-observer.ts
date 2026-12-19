@@ -1,5 +1,4 @@
 import { dispatchBgAction } from '../../service/runtime/background';
-import { rescanDocument } from '../convert/rescan-document';
 import { targetLanguage } from '../convert/update-lang-attr';
 import type { CtState } from '../state';
 import { observeRoot, pruneObservedRoots } from '../state';
@@ -8,67 +7,59 @@ import { isPageMutation, type ConversionMemory } from './note-reversions';
 import { enqueueMutations, finishConversion, takeBatch, type QueueAction } from './queue-policy';
 import { findOpenShadowRoots } from './shadow-roots';
 
-const DEBOUNCE_MS = 500;
-const MAX_WAIT_MS = 2_000;
+const MIN_BATCH_INTERVAL_MS = 100;
 const MAX_MUTATIONS_PER_FLUSH = 2_500;
 
-const clearScheduledFlush = (state: CtState) => {
-  if (state.timeoutId != null) {
-    clearTimeout(state.timeoutId);
-    state.timeoutId = undefined;
-  }
-};
+const createScheduler = (state: CtState) => {
+  let timer: number | undefined;
+  let nextBatchAt = 0;
+  let inFlight = false;
 
-const clearQueue = (state: CtState) => {
-  state.mutations.clear();
-  state.firstMutationAt = undefined;
-  clearScheduledFlush(state);
-};
-
-const runQueueAction = (state: CtState, action: QueueAction) => {
-  if (action === 'none') return;
-
-  if (document.hidden || action === 'rescan') {
-    clearQueue(state);
-    state.pendingFullRescan = document.hidden;
-    if (!document.hidden) rescanDocument(state);
-    return;
-  }
-
-  scheduleFlush(state);
-};
-
-const flushMutations = (state: CtState) => {
-  clearScheduledFlush(state);
-
-  if (state.isUpdating) {
-    state.missedDuringUpdate = true;
-    return;
-  }
-
-  if (document.hidden) {
+  const pause = () => {
+    if (timer != null) window.clearTimeout(timer);
+    timer = undefined;
+    nextBatchAt = 0;
+    state.mutations.clear();
     state.pendingFullRescan = true;
-    clearQueue(state);
-    return;
-  }
+    state.langTarget = undefined;
+  };
 
-  const mutations = takeBatch(state, MAX_MUTATIONS_PER_FLUSH);
-  if (state.mutations.size === 0) state.firstMutationAt = undefined;
-  if (mutations.size > 0) exhaustMutations(state, mutations);
-  if (state.mutations.size > 0) scheduleFlush(state);
+  const schedule = () => {
+    if (inFlight || timer != null || (!state.pendingFullRescan && !state.mutations.size)) return;
+    if (document.hidden) return pause();
+    // Start on the next task after idle. During a stream, new mutations join
+    // the pending batch without pushing its deadline further into the future.
+    timer = window.setTimeout(flush, Math.max(0, nextBatchAt - performance.now()));
+  };
+
+  const flush = async () => {
+    timer = undefined;
+    if (document.hidden) return pause();
+    if (state.isUpdating) {
+      state.missedDuringUpdate = true;
+      return;
+    }
+    const fullScan = state.pendingFullRescan;
+    state.pendingFullRescan = false;
+    const batch = takeBatch(state, MAX_MUTATIONS_PER_FLUSH);
+    if (!fullScan && !batch.size) return;
+
+    // Serialize the target lookup too, including when a slow reply outlasts
+    // the batch interval. New edits accumulate in the next bounded queue.
+    inFlight = true;
+    nextBatchAt = performance.now() + MIN_BATCH_INTERVAL_MS;
+    try {
+      await exhaustMutations(state, fullScan ? 'document' : batch);
+    } finally {
+      inFlight = false;
+      schedule();
+    }
+  };
+
+  return { schedule, pause };
 };
 
-const scheduleFlush = (state: CtState) => {
-  const now = Date.now();
-  state.firstMutationAt ??= now;
-  const remainingMaxWait = Math.max(0, MAX_WAIT_MS - (now - state.firstMutationAt));
-  const delay = Math.min(DEBOUNCE_MS, remainingMaxWait);
-
-  clearScheduledFlush(state);
-  state.timeoutId = window.setTimeout(() => flushMutations(state), delay);
-};
-
-const queueMutations = (state: CtState, mutations: MutationRecord[]) => {
+const queueMutations = (state: CtState, mutations: MutationRecord[]): QueueAction => {
   const seen = new Set<ConversionMemory>();
   const now = Date.now();
   let removed = false;
@@ -92,12 +83,11 @@ const queueMutations = (state: CtState, mutations: MutationRecord[]) => {
     return isPageMutation(state, mutation, seen, now);
   });
   if (removed) pruneObservedRoots(state);
-  if (mutations.length === 0) return;
-  const action = enqueueMutations(state, mutations, {
+  if (mutations.length === 0) return 'none';
+  return enqueueMutations(state, mutations, {
     hidden: document.hidden,
     updating: state.isUpdating,
   });
-  runQueueAction(state, action);
 };
 
 const observeKnownRoots = (state: CtState) => {
@@ -113,12 +103,10 @@ const observeKnownRoots = (state: CtState) => {
   }
 };
 
-const mountVisibilityListener = (state: CtState) => {
+const mountVisibilityListener = (state: CtState, scheduler: ReturnType<typeof createScheduler>) => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      state.pendingFullRescan = true;
-      state.langTarget = undefined;
-      clearQueue(state);
+      scheduler.pause();
       state.mutationObserver?.disconnect();
       return;
     }
@@ -126,8 +114,7 @@ const mountVisibilityListener = (state: CtState) => {
     observeKnownRoots(state);
     if (state.pendingFullRescan) {
       state.langTarget = undefined;
-      state.pendingFullRescan = false;
-      rescanDocument(state);
+      scheduler.schedule();
     }
   });
 };
@@ -136,9 +123,19 @@ export const mountMutationObserver = async (state: CtState): Promise<void> => {
   const isSpa = await dispatchBgAction({ type: 'SpaMode', payload: undefined });
   if (!isSpa) return;
 
-  state.afterDomUpdate = () => runQueueAction(state, finishConversion(state));
-  state.mutationObserver = new MutationObserver(mutations => queueMutations(state, mutations));
+  const scheduler = createScheduler(state);
+  state.requestFullRescan = () => {
+    state.pendingFullRescan = true;
+    state.mutations.clear();
+    scheduler.schedule();
+  };
+  state.afterDomUpdate = () => {
+    if (finishConversion(state) !== 'none') scheduler.schedule();
+  };
+  state.mutationObserver = new MutationObserver(mutations => {
+    if (queueMutations(state, mutations) !== 'none') scheduler.schedule();
+  });
   observeRoot(state, document);
   findOpenShadowRoots(document).forEach(root => observeRoot(state, root));
-  mountVisibilityListener(state);
+  mountVisibilityListener(state, scheduler);
 };

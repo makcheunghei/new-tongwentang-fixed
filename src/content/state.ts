@@ -12,8 +12,6 @@ export interface CtState extends MutationQueue {
   updateLangAttr: boolean;
   langTarget?: LangType;
   debugMode: boolean;
-  timeoutId: number | undefined;
-  firstMutationAt: number | undefined;
   mutationOpt: MutationObserverInit;
   mutationObserver?: MutationObserver;
   observedRoots: Set<Node>;
@@ -21,6 +19,7 @@ export interface CtState extends MutationQueue {
   converting: Promise<void>;
   conversionSlots: WeakMap<Node, Map<string, ConversionMemory>>;
   afterDomUpdate?: () => void;
+  requestFullRescan?: () => void;
 }
 
 export const pruneObservedRoots = (state: CtState): void => {
@@ -53,8 +52,6 @@ export async function createCtState(): Promise<CtState> {
     detectedZhType: zhType,
     updateLangAttr,
     debugMode,
-    timeoutId: undefined,
-    firstMutationAt: undefined,
     mutationOpt: {
       childList: true,
       attributes: true,

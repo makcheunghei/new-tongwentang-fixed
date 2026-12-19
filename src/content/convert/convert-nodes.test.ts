@@ -353,3 +353,148 @@ describe('incremental conversion', () => {
     expect(sentTexts()).toEqual([['简体'], ['简体一'], ['简体二'], ['简体三'], ['简体四']]);
   });
 });
+
+describe('visible page scheduling', () => {
+  it('handles an idle edit on the next task and groups callbacks in the same turn', async () => {
+    await mountMutationObserver(state);
+    const p = document.querySelector('p')!;
+    p.title = '简体一';
+    await Promise.resolve();
+    p.firstChild!.nodeValue = '简体二';
+    await Promise.resolve();
+    expect(sentTexts()).toEqual([]);
+    await flush(1);
+    expect(sentTexts()).toEqual([['简体一', '简体二']]);
+    expect(p.title).toBe('簡體一');
+    expect(p.textContent).toBe('簡體二');
+    await flush(250);
+    p.title = '简体三';
+    await flush(1);
+    expect(p.title).toBe('簡體三');
+    expect(sentTexts()).toHaveLength(2);
+  });
+
+  it('makes progress across sustained edits without a request per edit and drains the last partial batch', async () => {
+    await mountMutationObserver(state);
+    const p = document.querySelector('p')!;
+    const rows: Text[] = [];
+    for (let i = 0; i < 45; ++i) {
+      const row = document.createTextNode('简体' + i);
+      rows.push(row);
+      document.body.append(row);
+      p.title = row.data;
+      await flush(10);
+      if ((i + 1) % 10 === 0) {
+        // Every interval must advance through the backlog, even without a quiet period.
+        expect(row.data).toBe('簡體' + i);
+      }
+    }
+    await flush(100);
+    expect(rows.map(row => row.data)).toEqual(rows.map((_, i) => '簡體' + i));
+    expect(p.title).toBe('簡體44');
+    expect(sentTexts()).toHaveLength(6);
+    expect(sentTexts().flat()).toHaveLength(45);
+    expect(state.mutations.size).toBe(0);
+    await flush(500);
+    expect(sentTexts()).toHaveLength(6);
+  });
+
+  it('allows only one lookup and conversion at a time, then immediately resumes overdue work', async () => {
+    await mountMutationObserver(state);
+    dispatchBgAction.mockClear();
+    let targetReply!: (target: LangType) => void;
+    let textReply!: (texts: string[]) => void;
+    const target = new Promise<LangType>(resolve => {
+      targetReply = resolve;
+    });
+    const texts = new Promise<string[]>(resolve => {
+      textReply = resolve;
+    });
+    dispatchBgAction.mockReturnValueOnce(target).mockReturnValueOnce(texts);
+    const p = document.querySelector('p')!;
+    p.title = '简体一';
+    await vi.advanceTimersByTimeAsync(10);
+    p.firstChild!.nodeValue = '简体二';
+    await vi.advanceTimersByTimeAsync(300);
+    expect(dispatchBgAction.mock.calls.map(([a]) => a.type)).toEqual(['GetTarget']);
+    targetReply(LangType.s2t);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sentTexts()).toEqual([['简体一']]);
+    p.title = '简体三';
+    await vi.advanceTimersByTimeAsync(300);
+    expect(dispatchBgAction).toHaveBeenCalledTimes(2);
+    textReply(['簡體一']);
+    await flush(2);
+    expect(dispatchBgAction.mock.calls.map(([a]) => a.type)).toEqual([
+      'GetTarget',
+      'NodesText',
+      'GetTarget',
+      'NodesText',
+    ]);
+    expect(p.title).toBe('簡體三');
+    expect(p.textContent).toBe('簡體二');
+  });
+
+  it('cancels a waiting batch when hidden and resumes with just one full scan', async () => {
+    await mountMutationObserver(state);
+    const p = document.querySelector('p')!;
+    p.title = '简体一';
+    await flush(5);
+    expect(sentTexts()).toHaveLength(1);
+    p.title = '简体二';
+    await flush(10);
+    expect(state.mutations.size).toBe(1);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    p.title = '简体三';
+    p.firstChild!.nodeValue = '简体四';
+    await flush(500);
+    expect(sentTexts()).toHaveLength(1);
+    expect(state.mutations.size).toBe(0);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flush(1);
+    expect(p.title).toBe('簡體三');
+    expect(p.textContent).toBe('簡體四');
+    await flush(500);
+    expect(sentTexts()).toHaveLength(2);
+  });
+
+  it('keeps the hidden settle fallback when SPA mode is off', async () => {
+    dispatchBgAction.mockResolvedValueOnce(false);
+    await mountMutationObserver(state);
+    expect(state.mutationObserver).toBeUndefined();
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    scheduleSettleRescans(state);
+    await flush(3200);
+    expect(sentTexts()).toEqual([]);
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flush(10);
+    expect(document.body.textContent).toBe('簡體');
+    expect(sentTexts()).toHaveLength(1);
+  });
+
+  it('shares a pending lookup with a settle scan and includes new content without a second request', async () => {
+    await mountMutationObserver(state);
+    scheduleSettleRescans(state);
+    dispatchBgAction.mockClear();
+    let reply!: (target: LangType) => void;
+    dispatchBgAction.mockReturnValueOnce(
+      new Promise<LangType>(resolve => {
+        reply = resolve;
+      }),
+    );
+    document.querySelector('p')!.title = '简体一';
+    await vi.advanceTimersByTimeAsync(1100);
+    document.body.append('简体二');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(dispatchBgAction).toHaveBeenCalledTimes(1);
+    reply(LangType.s2t);
+    await flush(300);
+    expect(sentTexts()).toEqual([['简体一', '简体', '简体二']]);
+    expect(document.body.textContent).toBe('簡體簡體二');
+    expect(state.mutations.size).toBe(0);
+    expect(state.pendingFullRescan).toBe(false);
+  });
+});
