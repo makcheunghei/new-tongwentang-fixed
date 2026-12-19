@@ -14,7 +14,10 @@ export const Modal: FC<{
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (isActive && !dialog.open) dialog.showModal();
+    if (isActive && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('input')?.focus();
+    }
     if (!isActive && dialog.open) dialog.close();
     return () => {
       if (dialog.open) dialog.close();

@@ -17,7 +17,7 @@ export const AboutPage = () => (
           ['MSG_LICENSE', '/blob/master/LICENSE'],
         ].map(([label, path]) => (
           <li key={label}>
-            <a href={repo + path} target="_blank" rel="noreferrer">
+            <a id={label} href={repo + path} target="_blank" rel="noreferrer">
               {i18n.getMessage(label)}
               <span aria-hidden="true">↗</span>
             </a>

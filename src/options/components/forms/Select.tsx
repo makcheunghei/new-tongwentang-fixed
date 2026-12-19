@@ -8,13 +8,15 @@ export const Select: FC<{
   onChange?: (evt: ChangeEvent<HTMLSelectElement>) => void;
 }> = ({ id, label, value, onChange, children, ...props }) => {
   return (
-    <div className="form-group">
+    <div className="form-group select-group">
       <label htmlFor={id} className="form-label">
         {label}
       </label>
-      <select {...props} id={id} className="form-select" onChange={onChange} value={value}>
-        {children}
-      </select>
+      <div className="select-control">
+        <select {...props} id={id} className="form-select" onChange={onChange} value={value}>
+          {children}
+        </select>
+      </div>
     </div>
   );
 };
