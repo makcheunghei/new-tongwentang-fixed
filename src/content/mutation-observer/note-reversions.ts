@@ -20,34 +20,22 @@ export const rememberConversion = (
   state.conversionSlots.set(node, slots);
 };
 
-export const isConversionMutation = (state: CtState, mutation: MutationRecord): boolean => {
+// All records for one slot in a callback see the same current DOM value.
+// Count a website reverting a value once, even if it wrote it repeatedly.
+export const isPageMutation = (
+  state: CtState,
+  mutation: MutationRecord,
+  seen: Set<ConversionMemory>,
+  now: number,
+): boolean => {
   const slot = mutation.type === 'characterData' ? 'TEXT' : mutation.attributeName;
-  if (mutation.type === 'childList' || !slot) return false;
+  if (!slot) return true;
   const memory = state.conversionSlots.get(mutation.target)?.get(slot);
+  if (!memory) return true;
+  if (seen.has(memory)) return false;
+  seen.add(memory);
   const value = slot === 'TEXT' ? mutation.target.nodeValue : (mutation.target as Element).getAttribute(slot);
-  return memory != null && value === memory.converted;
-};
-
-export const noteMutationReversions = (state: CtState, mutations: MutationRecord[], now = Date.now()): void => {
-  const seen = new WeakMap<Node, Set<string>>();
-  for (const mutation of mutations) {
-    const slot = mutation.type === 'characterData' ? 'TEXT' : mutation.attributeName;
-    if (!slot || mutation.type === 'childList') continue;
-    const slots = seen.get(mutation.target) ?? new Set<string>();
-    if (slots.has(slot)) continue;
-    slots.add(slot);
-    seen.set(mutation.target, slots);
-    if (mutation.type === 'characterData' && mutation.target.nodeType === Node.TEXT_NODE) {
-      const memory = state.conversionSlots.get(mutation.target)?.get('TEXT');
-      if (memory && mutation.target.nodeValue === memory.source) memory.contest = noteReversion(memory.contest, now);
-      continue;
-    }
-
-    if (mutation.type === 'attributes' && mutation.target instanceof Element && mutation.attributeName) {
-      const memory = state.conversionSlots.get(mutation.target)?.get(mutation.attributeName);
-      if (memory && mutation.target.getAttribute(mutation.attributeName) === memory.source) {
-        memory.contest = noteReversion(memory.contest, now);
-      }
-    }
-  }
+  if (value === memory.converted) return false;
+  if (value === memory.source) memory.contest = noteReversion(memory.contest, now);
+  return true;
 };

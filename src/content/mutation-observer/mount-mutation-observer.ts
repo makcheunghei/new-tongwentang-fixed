@@ -1,10 +1,11 @@
 import { dispatchBgAction } from '../../service/runtime/background';
 import { rescanDocument } from '../convert/rescan-document';
+import { targetLanguage } from '../convert/update-lang-attr';
 import type { CtState } from '../state';
-import { observeRoot } from '../state';
+import { observeRoot, pruneObservedRoots } from '../state';
 import { exhaustMutations } from './exhaust-mutations';
-import { isConversionMutation, noteMutationReversions } from './note-reversions';
-import { enqueueMutations, finishConversion, type MutationQueue, type QueueAction } from './queue-policy';
+import { isPageMutation, type ConversionMemory } from './note-reversions';
+import { enqueueMutations, finishConversion, takeBatch, type QueueAction } from './queue-policy';
 import { findOpenShadowRoots } from './shadow-roots';
 
 const DEBOUNCE_MS = 500;
@@ -18,35 +19,19 @@ const clearScheduledFlush = (state: CtState) => {
   }
 };
 
-const queueSnapshot = (state: CtState): MutationQueue<MutationRecord> => ({
-  items: state.mutations,
-  pendingFullRescan: state.pendingFullRescan,
-  missedDuringUpdate: state.missedDuringUpdate,
-});
-
-const applyQueue = (state: CtState, queue: MutationQueue<MutationRecord>) => {
-  state.mutations = queue.items;
-  state.pendingFullRescan = queue.pendingFullRescan;
-  state.missedDuringUpdate = queue.missedDuringUpdate;
+const clearQueue = (state: CtState) => {
+  state.mutations.clear();
+  state.firstMutationAt = undefined;
+  clearScheduledFlush(state);
 };
 
 const runQueueAction = (state: CtState, action: QueueAction) => {
   if (action === 'none') return;
 
-  if (document.hidden) {
-    state.pendingFullRescan = true;
-    state.mutations = [];
-    state.firstMutationAt = undefined;
-    clearScheduledFlush(state);
-    return;
-  }
-
-  if (action === 'rescan') {
-    state.pendingFullRescan = false;
-    state.mutations = [];
-    state.firstMutationAt = undefined;
-    clearScheduledFlush(state);
-    rescanDocument(state);
+  if (document.hidden || action === 'rescan') {
+    clearQueue(state);
+    state.pendingFullRescan = document.hidden;
+    if (!document.hidden) rescanDocument(state);
     return;
   }
 
@@ -63,15 +48,14 @@ const flushMutations = (state: CtState) => {
 
   if (document.hidden) {
     state.pendingFullRescan = true;
-    state.mutations = [];
-    state.firstMutationAt = undefined;
+    clearQueue(state);
     return;
   }
 
-  const mutations = state.mutations.splice(0, MAX_MUTATIONS_PER_FLUSH);
-  if (state.mutations.length === 0) state.firstMutationAt = undefined;
-  if (mutations.length > 0) exhaustMutations(state, mutations);
-  if (state.mutations.length > 0) scheduleFlush(state);
+  const mutations = takeBatch(state, MAX_MUTATIONS_PER_FLUSH);
+  if (state.mutations.size === 0) state.firstMutationAt = undefined;
+  if (mutations.size > 0) exhaustMutations(state, mutations);
+  if (state.mutations.size > 0) scheduleFlush(state);
 };
 
 const scheduleFlush = (state: CtState) => {
@@ -85,19 +69,35 @@ const scheduleFlush = (state: CtState) => {
 };
 
 const queueMutations = (state: CtState, mutations: MutationRecord[]) => {
-  mutations = mutations.filter(mutation => !isConversionMutation(state, mutation));
+  const seen = new Set<ConversionMemory>();
+  const now = Date.now();
+  let removed = false;
+  mutations = mutations.filter(mutation => {
+    if (mutation.type === 'childList') {
+      if (!removed && state.observedRoots.size > 1) {
+        mutation.removedNodes.forEach(node => {
+          if (node instanceof Element) removed = true;
+        });
+      }
+      return mutation.addedNodes.length > 0;
+    }
+    if (mutation.attributeName === 'lang') {
+      // An external language change invalidates the next conversion, but does
+      // not schedule a text conversion on its own.
+      if (state.langTarget && (mutation.target as Element).getAttribute('lang') !== targetLanguage(state.langTarget)) {
+        state.langTarget = undefined;
+      }
+      return false;
+    }
+    return isPageMutation(state, mutation, seen, now);
+  });
+  if (removed) pruneObservedRoots(state);
   if (mutations.length === 0) return;
-  noteMutationReversions(state, mutations);
-  const result = enqueueMutations(queueSnapshot(state), mutations, {
+  const action = enqueueMutations(state, mutations, {
     hidden: document.hidden,
     updating: state.isUpdating,
   });
-  applyQueue(state, result.queue);
-  runQueueAction(state, result.action);
-};
-
-const observerFn = (state: CtState) => (mutations: MutationRecord[]) => {
-  queueMutations(state, mutations);
+  runQueueAction(state, action);
 };
 
 const observeKnownRoots = (state: CtState) => {
@@ -117,15 +117,15 @@ const mountVisibilityListener = (state: CtState) => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       state.pendingFullRescan = true;
-      state.mutations = [];
-      state.firstMutationAt = undefined;
-      clearScheduledFlush(state);
+      state.langTarget = undefined;
+      clearQueue(state);
       state.mutationObserver?.disconnect();
       return;
     }
 
     observeKnownRoots(state);
     if (state.pendingFullRescan) {
+      state.langTarget = undefined;
       state.pendingFullRescan = false;
       rescanDocument(state);
     }
@@ -136,12 +136,8 @@ export const mountMutationObserver = async (state: CtState): Promise<void> => {
   const isSpa = await dispatchBgAction({ type: 'SpaMode', payload: undefined });
   if (!isSpa) return;
 
-  state.afterDomUpdate = () => {
-    const result = finishConversion(queueSnapshot(state));
-    applyQueue(state, result.queue);
-    runQueueAction(state, result.action);
-  };
-  state.mutationObserver = new MutationObserver(observerFn(state));
+  state.afterDomUpdate = () => runQueueAction(state, finishConversion(state));
+  state.mutationObserver = new MutationObserver(mutations => queueMutations(state, mutations));
   observeRoot(state, document);
   findOpenShadowRoots(document).forEach(root => observeRoot(state, root));
   mountVisibilityListener(state);

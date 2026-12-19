@@ -18,9 +18,10 @@ const updateNode = (parsed: ParsedResult, text: string, beforeWrite?: (parsed: P
 export const updateNodes = (
   parseds: ParsedResult[],
   texts: string[],
+  indices: ReadonlyMap<string, number>,
   beforeWrite?: (parsed: ParsedResult, text: string) => void,
 ): void => {
-  parseds.forEach((parsed, index) => {
-    updateNode(parsed, texts[index], beforeWrite);
+  parseds.forEach(parsed => {
+    updateNode(parsed, texts[indices.get(parsed.text)!], beforeWrite);
   });
 };

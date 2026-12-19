@@ -11,6 +11,7 @@ vi.mock('../../service/storage/storage', () => ({
   })),
 }));
 import type { PrefFilter } from '../../preference/types/v2';
+import { TEXT_SAMPLE_LIMIT } from '../../preference/zh-sample';
 import { ZhType } from '../../service/tabs/tabs.constant';
 import { getDetectLanguage } from './get-detect-lang';
 
@@ -64,6 +65,17 @@ describe('getDetectLanguage', () => {
   it('does not sample an explicit non-Chinese language tag', async () => {
     document.documentElement.lang = 'en';
     document.body.textContent = '这是一个简体中文测试页面，电脑网络显示汉字转换。';
+    await expect(getDetectLanguage()).resolves.toBe(ZhType.und);
+  });
+
+  it('stops reading text at the language sample boundary, even across elements', async () => {
+    document.body.innerHTML =
+      '<span>简</span><!--体--><span>' + 'a'.repeat(TEXT_SAMPLE_LIMIT - 3) + '体</span><b>测</b><i>试</i>';
+    const beyond = vi.spyOn(document.querySelector('i')!.firstChild!, 'nodeValue', 'get');
+    await expect(getDetectLanguage()).resolves.toBe(ZhType.hans);
+    expect(beyond).not.toHaveBeenCalled();
+    beyond.mockRestore();
+    document.querySelector('b')!.textContent = 'a测';
     await expect(getDetectLanguage()).resolves.toBe(ZhType.und);
   });
 });

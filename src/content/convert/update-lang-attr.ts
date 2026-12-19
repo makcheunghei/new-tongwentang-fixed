@@ -10,14 +10,17 @@ import { LangType } from 'tongwen-core/dictionaries';
  */
 const ZH_LANG_REGEXP = /^zh(-[a-z]+)*$/i;
 
+export const targetLanguage = (target: LangType) => (target === LangType.s2t ? 'zh-Hant' : 'zh-Hans');
+
 /**
  * Updates the element's `lang` attribute according to the target `LangType`
  * only if `lang` is already a valid Chinese language tag:
  *  - `LangType.s2t` -> `zh-Hant`
- *  - `LangType.s2t` -> `zh-Hans`
+ *  - `LangType.t2s` -> `zh-Hans`
  */
 export function updateLangAttr(element: HTMLElement, target: LangType) {
-  if (ZH_LANG_REGEXP.test(element.lang)) {
-    element.lang = target === LangType.s2t ? 'zh-Hant' : 'zh-Hans';
+  const lang = targetLanguage(target);
+  if (element.lang !== lang && ZH_LANG_REGEXP.test(element.lang)) {
+    element.lang = lang;
   }
 }
