@@ -9,10 +9,11 @@ import type { UseFilterRuleAction } from '../../hooks/filter';
 import { FilterRuleRow } from './FilterRuleRow';
 
 export const FilterRules: FC<{
+  ready: boolean;
   rules: PrefFilterRule[];
   setRules: Dispatch<UseFilterRuleAction>;
   onUpdate: (rule: PrefFilterRule) => void;
-}> = ({ rules, setRules, onUpdate: handleUpdate }) => {
+}> = ({ ready, rules, setRules, onUpdate: handleUpdate }) => {
   const [query, setQuery] = useState('');
   const term = normalize(query);
   // Priority and move actions must always refer to the full list.
@@ -63,8 +64,8 @@ export const FilterRules: FC<{
         count={visible.length}
         total={rules.length}
       />
-      <ul className="record-list" id="rule-search-list">
-        {!visible.length && (
+      <ul className="record-list" id="rule-search-list" aria-busy={!ready}>
+        {ready && !visible.length && (
           <li className="empty-state">{term ? optionsCopy().none : i18n.getMessage('UI_NO_RULES')}</li>
         )}
         {visible.map(({ rule, index, target }) => (

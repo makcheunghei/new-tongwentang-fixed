@@ -4,12 +4,12 @@ import type { PrefFilterRule } from '../../../preference/types/v2';
 import { i18n } from '../../../service/i18n/i18n';
 import { Button, Checkbox, Modal } from '../../components';
 import { optionsCopy } from '../../copy';
-import { useFilter, type UseFilterRuleAction } from '../../hooks/filter';
+import type { useFilter, UseFilterRuleAction } from '../../hooks/filter';
 import { useSave } from '../../hooks/state/use-save';
 import { FilterRuleEditor } from './FilterRuleEditor';
 import { FilterRules } from './FilterRules';
 
-export const FilterSettings: FC = () => {
+export const FilterSettings: FC<{ filter: ReturnType<typeof useFilter> }> = ({ filter }) => {
   const {
     enabled,
     setEnabled,
@@ -22,7 +22,7 @@ export const FilterSettings: FC = () => {
     ready,
     externalChange,
     saveFilter,
-  } = useFilter();
+  } = filter;
   const { changed, status, saving, save } = useSave(saveFilter);
   const [editor, setEditor] = useState<{ isAdd: boolean; rule: PrefFilterRule } | null>(null);
   const updateRules = useCallback(
@@ -63,7 +63,12 @@ export const FilterSettings: FC = () => {
         </Button>
       </div>
       <div className="panel">
-        <FilterRules rules={rules} setRules={updateRules} onUpdate={rule => setEditor({ isAdd: false, rule })} />
+        <FilterRules
+          ready={ready}
+          rules={rules}
+          setRules={updateRules}
+          onUpdate={rule => setEditor({ isAdd: false, rule })}
+        />
       </div>
       <h2 className="group-heading">{i18n.getMessage('MSG_LANG_RULE')}</h2>
       <div className="panel language-tags">
