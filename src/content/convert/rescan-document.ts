@@ -11,6 +11,8 @@ export const rescanDocument = (state: CtState): void => {
 };
 
 const rescanWhenVisible = (state: CtState): void => {
+  // Share the SPA scheduler's in-flight lookup and visibility handling.
+  if (state.requestFullRescan) return state.requestFullRescan();
   if (!document.hidden) {
     rescanDocument(state);
     return;
