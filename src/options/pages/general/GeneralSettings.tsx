@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type { BrowserCapabilities } from '../../../service/browser/capabilities';
 import { i18n } from '../../../service/i18n/i18n';
 import { Checkbox, Select } from '../../components';
+import { optionsCopy } from '../../copy';
 import { autoConvertOptions, browserActionOptions, defaultTargetOptions } from '../../hooks/general/options';
 import { useGeneralOpt } from '../../hooks/general/use-general-opt';
 
@@ -20,7 +21,7 @@ export const GeneralSettings: FC<{ capabilities: BrowserCapabilities }> = ({ cap
   return (
     <>
       <p className="help">{i18n.getMessage('UI_GENERAL_HELP')}</p>
-      <h2 className="group-heading">{i18n.getMessage('UI_AUTOMATION')}</h2>
+      <h2 className="group-heading">{optionsCopy().mode}</h2>
       <form>
         <Select
           id="AutoConvert"
@@ -32,7 +33,7 @@ export const GeneralSettings: FC<{ capabilities: BrowserCapabilities }> = ({ cap
         </Select>
         <Checkbox
           isSwitch={true}
-          label={i18n.getMessage('MSG_DETECT_FALLBACK')}
+          message="MSG_DETECT_FALLBACK"
           checked={general.detectFallback === 'convert'}
           onChange={setDetectFallback}
         />
@@ -57,15 +58,10 @@ export const GeneralSettings: FC<{ capabilities: BrowserCapabilities }> = ({ cap
         >
           {defaultTargetOptions()}
         </Select>
+        <Checkbox isSwitch={true} message="MSG_DYNAMIC_CONVERT" checked={general.spaMode} onChange={setSpaMode} />
         <Checkbox
           isSwitch={true}
-          label={i18n.getMessage('MSG_DYNAMIC_CONVERT')}
-          checked={general.spaMode}
-          onChange={setSpaMode}
-        />
-        <Checkbox
-          isSwitch={true}
-          label={i18n.getMessage('MSG_UPDATE_LANG')}
+          message="MSG_UPDATE_LANG"
           checked={general.updateLangAttr}
           onChange={setUpdateLangAttr}
         />
@@ -73,12 +69,7 @@ export const GeneralSettings: FC<{ capabilities: BrowserCapabilities }> = ({ cap
       <details>
         <summary>{i18n.getMessage('UI_ADVANCED')}</summary>
         <form>
-          <Checkbox
-            isSwitch={true}
-            label={i18n.getMessage('MSG_DEBUG_MODE')}
-            checked={general.debugMode}
-            onChange={setDebugMode}
-          />
+          <Checkbox isSwitch={true} message="MSG_DEBUG_MODE" checked={general.debugMode} onChange={setDebugMode} />
         </form>
       </details>
     </>

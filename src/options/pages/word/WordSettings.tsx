@@ -1,134 +1,86 @@
-import type { FC } from 'react';
-import { Fragment, useCallback, useState } from 'react';
+import { use, useState, type FC } from 'react';
 import { LangType } from 'tongwen-core/dictionaries';
-import type { PrefWordDefault } from '../../../preference/types/v2';
 import { i18n } from '../../../service/i18n/i18n';
 import { setStorage } from '../../../service/storage/storage';
-import { Button, Divider, Modal } from '../../components';
-import { useToggle } from '../../hooks/state/use-toggle';
+import { Button, Modal } from '../../components';
+import { NavigationContext, PageType } from '../../hooks/page';
+import { useSave } from '../../hooks/state/use-save';
 import { useWord } from '../../hooks/word/use-word';
 import { WordDefaultSettings } from './WordDefaultSettings';
 import { WordEntryEditor } from './WordEntryEditor';
 import { WordEntryList } from './WordEntryList';
 
+const tabs = [
+  [undefined, 'MSG_DEFAULT'],
+  [LangType.s2t, 'MSG_CUSTOM_S2T'],
+  [LangType.t2s, 'MSG_CUSTOM_T2S'],
+] as const;
+
 export const WordSettings: FC = () => {
   const { word, setWord } = useWord();
-  const setDefault = useCallback(
-    (def: PrefWordDefault) => {
-      setWord(word => ({ ...word, default: def }));
-    },
-    [setWord],
-  );
-  const [tab, setTab] = useState<LangType | null>(null);
-  const [toEdit, setToEdit] = useState<[string, string]>(['', '']);
-  const [isModal, { on, off }] = useToggle(false);
+  const navigation = use(NavigationContext);
+  const tab = navigation?.page.tab;
+  const [editor, setEditor] = useState<[string, string] | null>(null);
+  const { changed, status, saving, save } = useSave(() => setStorage({ word }));
 
-  const edit = useCallback(
-    (entry?: [string, string]) => {
-      setToEdit(entry || ['', '']);
-      on();
-    },
-    [setToEdit, on],
-  );
-
-  const update = useCallback(
-    ([key, value]: [string, string]) => {
-      if (tab == null) return;
-
-      setWord(pw => {
-        const newPw = { ...pw, custom: { ...pw.custom } };
-        const map = new Map(Object.entries(pw.custom[tab]));
-
-        toEdit[0] !== '' && map.delete(toEdit[0]);
-        map.set(key, value);
-        newPw.custom[tab] = Object.fromEntries(map);
-        return newPw;
-      });
-
-      off();
-    },
-    [tab, toEdit, setWord, off],
-  );
-
-  const remove = useCallback(
-    (key: string) => {
-      if (tab == null) return;
-
-      setWord(pw => {
-        const newPw = { ...pw, custom: { ...pw.custom } };
-        const map = new Map(Object.entries(pw.custom[tab]));
-
-        map.delete(key);
-        newPw.custom[tab] = Object.fromEntries(map);
-        return newPw;
-      });
-    },
-    [tab, setWord],
-  );
-
-  const [status, setStatus] = useState('');
-  const save = useCallback(async () => {
-    try {
-      await setStorage({ word });
-      setStatus(i18n.getMessage('MSG_UPDATE_COMPLETED'));
-    } catch {
-      setStatus(i18n.getMessage('MSG_SAVE_FAILED'));
-    }
-  }, [word]);
+  const changeEntry = (original: string, entry?: [string, string]) => {
+    if (tab == null) return;
+    setWord(current => {
+      const map = new Map(Object.entries(current.custom[tab]));
+      if (original || !entry) map.delete(original);
+      if (entry) map.set(...entry);
+      return { ...current, custom: { ...current.custom, [tab]: Object.fromEntries(map) } };
+    });
+    changed();
+    setEditor(null);
+  };
 
   return (
-    <Fragment>
+    <>
       <p className="help">{i18n.getMessage('UI_WORD_HELP')}</p>
-      <p className="status-line" role="status">
-        {status}
-      </p>
-      <div className="panel">
-        <div className="panel-nav">
-          <div className="segmented" role="group" aria-label={i18n.getMessage('MSG_WORD')}>
-            {(
-              [
-                [null, 'MSG_DEFAULT'],
-                [LangType.s2t, 'MSG_CUSTOM_S2T'],
-                [LangType.t2s, 'MSG_CUSTOM_T2S'],
-              ] as const
-            ).map(([value, label]) => (
-              <button type="button" key={label} aria-pressed={tab === value} onClick={() => setTab(value)}>
-                {i18n.getMessage(label)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="panel-body">
-          {tab === null ? (
-            <WordDefaultSettings value={word.default} onChange={setDefault} onSave={save} />
-          ) : (
-            <Fragment>
-              <div className="columns">
-                <div className="column col-auto">
-                  <Button
-                    onClick={() => {
-                      edit(['', '']);
-                    }}
-                  >
-                    {i18n.getMessage('MSG_ADD')}
-                  </Button>
-                </div>
-                <div className="column col-auto">
-                  <Button type="primary" onClick={save}>
-                    {i18n.getMessage('MSG_SAVE')}
-                  </Button>
-                </div>
-              </div>
-              <Divider />
-              <WordEntryList words={word.custom[tab]} onEdit={edit} onRemove={remove} />
-            </Fragment>
-          )}
-        </div>
+      <div className="segmented" role="group" aria-label={i18n.getMessage('MSG_WORD')}>
+        {tabs.map(([value, label]) => (
+          <button
+            type="button"
+            id={label}
+            key={label}
+            aria-pressed={tab === value}
+            onClick={() => navigation?.setPage({ type: PageType.word, target: label, tab: value })}
+          >
+            {i18n.getMessage(label)}
+          </button>
+        ))}
       </div>
-      <Modal head={i18n.getMessage(toEdit[0] ? 'MSG_EDIT' : 'MSG_ADD')} isActive={isModal} onCancel={off}>
-        <WordEntryEditor key={`${toEdit[0]}:${toEdit[1]}`} entry={toEdit} onSubmit={update} />
+      <div className="panel">
+        {tab == null && (
+          <WordDefaultSettings
+            value={word.default}
+            onChange={value => {
+              setWord(current => ({ ...current, default: value }));
+              changed();
+            }}
+          />
+        )}
+        <div className="actions-row">
+          <p role="status" className="status-line">
+            {status}
+          </p>
+          {tab != null && <Button onClick={() => setEditor(['', ''])}>{i18n.getMessage('MSG_ADD')}</Button>}
+          <Button type="primary" disabled={saving} onClick={save}>
+            {i18n.getMessage('MSG_SAVE')}
+          </Button>
+        </div>
+        {tab != null && (
+          <WordEntryList key={tab} words={word.custom[tab]} onEdit={setEditor} onRemove={key => changeEntry(key)} />
+        )}
+      </div>
+      <Modal
+        head={i18n.getMessage(editor?.[0] ? 'MSG_EDIT' : 'MSG_ADD')}
+        isActive={!!editor}
+        onCancel={() => setEditor(null)}
+      >
+        {editor && <WordEntryEditor entry={editor} onSubmit={entry => changeEntry(editor[0], entry)} />}
       </Modal>
-    </Fragment>
+    </>
   );
 };

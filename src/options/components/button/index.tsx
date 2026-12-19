@@ -2,13 +2,15 @@ import type { FC, MouseEventHandler, ReactNode } from 'react';
 import { classEntries } from '../../shared/css';
 
 export const Button: FC<{
+  id?: string;
+  submit?: boolean;
   type?: 'primary' | 'link' | 'success' | 'error';
   tooltip?: string;
   fullWidth?: boolean;
   disabled?: boolean;
   children?: ReactNode;
   onClick?: MouseEventHandler<HTMLButtonElement>;
-}> = ({ type, tooltip, fullWidth, children, onClick: handleClick, disabled }) => {
+}> = ({ id, submit, type, tooltip, fullWidth, children, onClick: handleClick, disabled }) => {
   const className = classEntries({
     btn: true,
     [`btn-${type}`]: !!type,
@@ -18,7 +20,15 @@ export const Button: FC<{
   const style = fullWidth ? { width: '100%' } : {};
 
   return (
-    <button type="button" disabled={disabled} className={className} style={style} onClick={handleClick} title={tooltip}>
+    <button
+      id={id}
+      type={submit ? 'submit' : 'button'}
+      disabled={disabled}
+      className={className}
+      style={style}
+      onClick={handleClick}
+      title={tooltip}
+    >
       {children}
     </button>
   );

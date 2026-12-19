@@ -7,12 +7,22 @@ import { Button } from '../../components';
 export const FilterRuleRow: FC<{
   index: number;
   rule: PrefFilterRule;
+  target: string;
   length: number;
   onChange: (rule: PrefFilterRule) => void;
   onRemove: (rule: PrefFilterRule) => void;
   onUp: (index: number) => void;
   onDown: (index: number) => void;
-}> = ({ index, rule, length, onChange: handleChange, onRemove: handleRemove, onUp: handleUp, onDown: handleDown }) => {
+}> = ({
+  index,
+  rule,
+  target,
+  length,
+  onChange: handleChange,
+  onRemove: handleRemove,
+  onUp: handleUp,
+  onDown: handleDown,
+}) => {
   const change = useCallback(() => {
     handleChange(rule);
   }, [handleChange, rule]);
@@ -27,11 +37,11 @@ export const FilterRuleRow: FC<{
   }, [handleDown, index]);
 
   return (
-    <li className="record-row">
+    <li className="record-row" tabIndex={-1}>
       <div className="record-copy">
         <strong>{rule.pattern}</strong>
         <span className="badge">
-          {index + 1} · {i18n.getMessage(`MSG_${rule.target.toUpperCase()}`)}
+          {index + 1} · {target}
         </span>
       </div>
       <div className="record-actions">

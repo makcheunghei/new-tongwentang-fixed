@@ -26,30 +26,28 @@ export const Preferences: FC = () => {
   }, []);
 
   return (
-    <div className="container">
-      <div className="columns">
-        <div className="column">
-          <input type="file" style={{ display: 'none' }} accept=".json" ref={ref} onChange={handleLoad} />
-          <Button onClick={showDialog}>
-            {i18n.getMessage('MSG_IMPORT')} <i className="icon icon-upload" />
-          </Button>
-        </div>
-        <div className="column">
-          <Button onClick={exportPref}>
-            {i18n.getMessage('MSG_EXPORT')} <i className="icon icon-download" />
-          </Button>
-        </div>
-        <div className="column">
-          <Button type="error" onClick={confirmResetPrefKeep} tooltip={i18n.getMessage('MSG_RESET_TIP')}>
-            {i18n.getMessage('MSG_RESET')} <i className="icon icon-delete" />
-          </Button>
-        </div>
-        <div className="column">
-          <Button type="error" onClick={confirmResetPref} tooltip={i18n.getMessage('MSG_RESET_ALL_TIP')}>
-            {i18n.getMessage('MSG_RESET_ALL')} <i className="icon icon-cross" />
-          </Button>
-        </div>
+    <>
+      <input type="file" hidden accept=".json" ref={ref} onChange={handleLoad} />
+      <div className="actions-row">
+        <Button id="MSG_IMPORT" onClick={showDialog}>
+          {i18n.getMessage('MSG_IMPORT')}
+        </Button>
+        <Button id="MSG_EXPORT" onClick={exportPref}>
+          {i18n.getMessage('MSG_EXPORT')}
+        </Button>
       </div>
-    </div>
+      <div className="reset-row">
+        <span>{i18n.getMessage('MSG_RESET_TIP')}</span>
+        <Button id="MSG_RESET" type="error" onClick={confirmResetPrefKeep}>
+          {i18n.getMessage('MSG_RESET')}
+        </Button>
+      </div>
+      <div className="reset-row">
+        <span>{i18n.getMessage('MSG_RESET_ALL_TIP')}</span>
+        <Button id="MSG_RESET_ALL" type="error" onClick={confirmResetPref}>
+          {i18n.getMessage('MSG_RESET_ALL')}
+        </Button>
+      </div>
+    </>
   );
 };
