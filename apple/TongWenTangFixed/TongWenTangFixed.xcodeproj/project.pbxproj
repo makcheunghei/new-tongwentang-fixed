@@ -29,44 +29,32 @@
 		C2B0D2593081B50000F5BC97 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2193081B50000F5BC97 /* Assets.xcassets */; };
 		C2B0D25A3081B50000F5BC97 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B0D21B3081B50000F5BC97 /* SafariWebExtensionHandler.swift */; };
 		C2B0D25B3081B50000F5BC97 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2B0D21B3081B50000F5BC97 /* SafariWebExtensionHandler.swift */; };
-		C2B0D2803081B50000F5BC97 /* 340.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D26D3081B50000F5BC97 /* 340.js */; };
 		C2B0D2813081B50000F5BC97 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D26E3081B50000F5BC97 /* popup.js */; };
 		C2B0D2823081B50000F5BC97 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D26F3081B50000F5BC97 /* background.js */; };
 		C2B0D2833081B50000F5BC97 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2703081B50000F5BC97 /* popup.html */; };
 		C2B0D2843081B50000F5BC97 /* options.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2713081B50000F5BC97 /* options.js */; };
-		C2B0D2853081B50000F5BC97 /* 440.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2723081B50000F5BC97 /* 440.js */; };
-		C2B0D2863081B50000F5BC97 /* 743.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2733081B50000F5BC97 /* 743.js */; };
-		C2B0D2873081B50000F5BC97 /* 65.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2743081B50000F5BC97 /* 65.js */; };
-		C2B0D2883081B50000F5BC97 /* 822.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2753081B50000F5BC97 /* 822.js */; };
+		C2B0D2873081B50000F5BC97 /* chunks in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2743081B50000F5BC97 /* chunks */; };
 		C2B0D2893081B50000F5BC97 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2763081B50000F5BC97 /* icons */; };
 		C2B0D28A3081B50000F5BC97 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2773081B50000F5BC97 /* manifest.json */; };
-		C2B0D28B3081B50000F5BC97 /* 881.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2783081B50000F5BC97 /* 881.js */; };
 		C2B0D28C3081B50000F5BC97 /* options.html in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2793081B50000F5BC97 /* options.html */; };
 		C2B0D28D3081B50000F5BC97 /* dictionaries in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27A3081B50000F5BC97 /* dictionaries */; };
 		C2B0D28E3081B50000F5BC97 /* popup.css in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27B3081B50000F5BC97 /* popup.css */; };
 		C2B0D28F3081B50000F5BC97 /* _locales in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27C3081B50000F5BC97 /* _locales */; };
 		C2B0D2903081B50000F5BC97 /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27D3081B50000F5BC97 /* content.js */; };
 		C2B0D2913081B50000F5BC97 /* mobile.css in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27E3081B50000F5BC97 /* mobile.css */; };
-		C2B0D2923081B50000F5BC97 /* 100.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27F3081B50000F5BC97 /* 100.js */; };
-		C2B0D2933081B50000F5BC97 /* 340.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D26D3081B50000F5BC97 /* 340.js */; };
 		C2B0D2943081B50000F5BC97 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D26E3081B50000F5BC97 /* popup.js */; };
 		C2B0D2953081B50000F5BC97 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D26F3081B50000F5BC97 /* background.js */; };
 		C2B0D2963081B50000F5BC97 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2703081B50000F5BC97 /* popup.html */; };
 		C2B0D2973081B50000F5BC97 /* options.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2713081B50000F5BC97 /* options.js */; };
-		C2B0D2983081B50000F5BC97 /* 440.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2723081B50000F5BC97 /* 440.js */; };
-		C2B0D2993081B50000F5BC97 /* 743.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2733081B50000F5BC97 /* 743.js */; };
-		C2B0D29A3081B50000F5BC97 /* 65.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2743081B50000F5BC97 /* 65.js */; };
-		C2B0D29B3081B50000F5BC97 /* 822.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2753081B50000F5BC97 /* 822.js */; };
+		C2B0D29A3081B50000F5BC97 /* chunks in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2743081B50000F5BC97 /* chunks */; };
 		C2B0D29C3081B50000F5BC97 /* icons in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2763081B50000F5BC97 /* icons */; };
 		C2B0D29D3081B50000F5BC97 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2773081B50000F5BC97 /* manifest.json */; };
-		C2B0D29E3081B50000F5BC97 /* 881.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2783081B50000F5BC97 /* 881.js */; };
 		C2B0D29F3081B50000F5BC97 /* options.html in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D2793081B50000F5BC97 /* options.html */; };
 		C2B0D2A03081B50000F5BC97 /* dictionaries in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27A3081B50000F5BC97 /* dictionaries */; };
 		C2B0D2A13081B50000F5BC97 /* popup.css in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27B3081B50000F5BC97 /* popup.css */; };
 		C2B0D2A23081B50000F5BC97 /* _locales in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27C3081B50000F5BC97 /* _locales */; };
 		C2B0D2A33081B50000F5BC97 /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27D3081B50000F5BC97 /* content.js */; };
 		C2B0D2A43081B50000F5BC97 /* mobile.css in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27E3081B50000F5BC97 /* mobile.css */; };
-		C2B0D2A53081B50000F5BC97 /* 100.js in Resources */ = {isa = PBXBuildFile; fileRef = C2B0D27F3081B50000F5BC97 /* 100.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -129,25 +117,19 @@
 		C2B0D2433081B50000F5BC97 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C2B0D2483081B50000F5BC97 /* TongWenTangFixed Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "TongWenTangFixed Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C2B0D24D3081B50000F5BC97 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		C2B0D26D3081B50000F5BC97 /* 340.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 340.js; path = ../../../dist/safari/340.js; sourceTree = "<group>"; };
 		C2B0D26E3081B50000F5BC97 /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = popup.js; path = ../../../dist/safari/popup.js; sourceTree = "<group>"; };
 		C2B0D26F3081B50000F5BC97 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = background.js; path = ../../../dist/safari/background.js; sourceTree = "<group>"; };
 		C2B0D2703081B50000F5BC97 /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = popup.html; path = ../../../dist/safari/popup.html; sourceTree = "<group>"; };
 		C2B0D2713081B50000F5BC97 /* options.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = options.js; path = ../../../dist/safari/options.js; sourceTree = "<group>"; };
-		C2B0D2723081B50000F5BC97 /* 440.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 440.js; path = ../../../dist/safari/440.js; sourceTree = "<group>"; };
-		C2B0D2733081B50000F5BC97 /* 743.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 743.js; path = ../../../dist/safari/743.js; sourceTree = "<group>"; };
-		C2B0D2743081B50000F5BC97 /* 65.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 65.js; path = ../../../dist/safari/65.js; sourceTree = "<group>"; };
-		C2B0D2753081B50000F5BC97 /* 822.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 822.js; path = ../../../dist/safari/822.js; sourceTree = "<group>"; };
+		C2B0D2743081B50000F5BC97 /* chunks */ = {isa = PBXFileReference; lastKnownFileType = folder; name = chunks; path = ../../../dist/safari/chunks; sourceTree = "<group>"; };
 		C2B0D2763081B50000F5BC97 /* icons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = icons; path = ../../../dist/safari/icons; sourceTree = "<group>"; };
 		C2B0D2773081B50000F5BC97 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = ../../../dist/safari/manifest.json; sourceTree = "<group>"; };
-		C2B0D2783081B50000F5BC97 /* 881.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 881.js; path = ../../../dist/safari/881.js; sourceTree = "<group>"; };
 		C2B0D2793081B50000F5BC97 /* options.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = options.html; path = ../../../dist/safari/options.html; sourceTree = "<group>"; };
 		C2B0D27A3081B50000F5BC97 /* dictionaries */ = {isa = PBXFileReference; lastKnownFileType = folder; name = dictionaries; path = ../../../dist/safari/dictionaries; sourceTree = "<group>"; };
 		C2B0D27B3081B50000F5BC97 /* popup.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = popup.css; path = ../../../dist/safari/popup.css; sourceTree = "<group>"; };
 		C2B0D27C3081B50000F5BC97 /* _locales */ = {isa = PBXFileReference; lastKnownFileType = folder; name = _locales; path = ../../../dist/safari/_locales; sourceTree = "<group>"; };
 		C2B0D27D3081B50000F5BC97 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = content.js; path = ../../../dist/safari/content.js; sourceTree = "<group>"; };
 		C2B0D27E3081B50000F5BC97 /* mobile.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = mobile.css; path = ../../../dist/safari/mobile.css; sourceTree = "<group>"; };
-		C2B0D27F3081B50000F5BC97 /* 100.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = 100.js; path = ../../../dist/safari/100.js; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -269,25 +251,19 @@
 		C2B0D26C3081B50000F5BC97 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				C2B0D26D3081B50000F5BC97 /* 340.js */,
 				C2B0D26E3081B50000F5BC97 /* popup.js */,
 				C2B0D26F3081B50000F5BC97 /* background.js */,
 				C2B0D2703081B50000F5BC97 /* popup.html */,
 				C2B0D2713081B50000F5BC97 /* options.js */,
-				C2B0D2723081B50000F5BC97 /* 440.js */,
-				C2B0D2733081B50000F5BC97 /* 743.js */,
-				C2B0D2743081B50000F5BC97 /* 65.js */,
-				C2B0D2753081B50000F5BC97 /* 822.js */,
+				C2B0D2743081B50000F5BC97 /* chunks */,
 				C2B0D2763081B50000F5BC97 /* icons */,
 				C2B0D2773081B50000F5BC97 /* manifest.json */,
-				C2B0D2783081B50000F5BC97 /* 881.js */,
 				C2B0D2793081B50000F5BC97 /* options.html */,
 				C2B0D27A3081B50000F5BC97 /* dictionaries */,
 				C2B0D27B3081B50000F5BC97 /* popup.css */,
 				C2B0D27C3081B50000F5BC97 /* _locales */,
 				C2B0D27D3081B50000F5BC97 /* content.js */,
 				C2B0D27E3081B50000F5BC97 /* mobile.css */,
-				C2B0D27F3081B50000F5BC97 /* 100.js */,
 			);
 			name = Resources;
 			path = "Shared (Extension)";
@@ -437,49 +413,37 @@
 		C2B0D23C3081B50000F5BC97 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
-				C2B0D2933081B50000F5BC97 /* 340.js in Resources */,
-				C2B0D29B3081B50000F5BC97 /* 822.js in Resources */,
 				C2B0D29F3081B50000F5BC97 /* options.html in Resources */,
 				C2B0D2963081B50000F5BC97 /* popup.html in Resources */,
 				C2B0D2A03081B50000F5BC97 /* dictionaries in Resources */,
-				C2B0D2A53081B50000F5BC97 /* 100.js in Resources */,
 				C2B0D2A13081B50000F5BC97 /* popup.css in Resources */,
 				C2B0D29C3081B50000F5BC97 /* icons in Resources */,
 				C2B0D2953081B50000F5BC97 /* background.js in Resources */,
 				C2B0D29D3081B50000F5BC97 /* manifest.json in Resources */,
 				C2B0D2A43081B50000F5BC97 /* mobile.css in Resources */,
-				C2B0D29E3081B50000F5BC97 /* 881.js in Resources */,
 				C2B0D2A23081B50000F5BC97 /* _locales in Resources */,
-				C2B0D29A3081B50000F5BC97 /* 65.js in Resources */,
-				C2B0D2993081B50000F5BC97 /* 743.js in Resources */,
+				C2B0D29A3081B50000F5BC97 /* chunks in Resources */,
 				C2B0D2943081B50000F5BC97 /* popup.js in Resources */,
 				C2B0D2A33081B50000F5BC97 /* content.js in Resources */,
 				C2B0D2973081B50000F5BC97 /* options.js in Resources */,
-				C2B0D2983081B50000F5BC97 /* 440.js in Resources */,
 			);
 		};
 		C2B0D2463081B50000F5BC97 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
-				C2B0D2803081B50000F5BC97 /* 340.js in Resources */,
-				C2B0D2883081B50000F5BC97 /* 822.js in Resources */,
 				C2B0D28C3081B50000F5BC97 /* options.html in Resources */,
 				C2B0D2833081B50000F5BC97 /* popup.html in Resources */,
 				C2B0D28D3081B50000F5BC97 /* dictionaries in Resources */,
-				C2B0D2923081B50000F5BC97 /* 100.js in Resources */,
 				C2B0D28E3081B50000F5BC97 /* popup.css in Resources */,
 				C2B0D2893081B50000F5BC97 /* icons in Resources */,
 				C2B0D2823081B50000F5BC97 /* background.js in Resources */,
 				C2B0D28A3081B50000F5BC97 /* manifest.json in Resources */,
 				C2B0D2913081B50000F5BC97 /* mobile.css in Resources */,
-				C2B0D28B3081B50000F5BC97 /* 881.js in Resources */,
 				C2B0D28F3081B50000F5BC97 /* _locales in Resources */,
-				C2B0D2873081B50000F5BC97 /* 65.js in Resources */,
-				C2B0D2863081B50000F5BC97 /* 743.js in Resources */,
+				C2B0D2873081B50000F5BC97 /* chunks in Resources */,
 				C2B0D2813081B50000F5BC97 /* popup.js in Resources */,
 				C2B0D2903081B50000F5BC97 /* content.js in Resources */,
 				C2B0D2843081B50000F5BC97 /* options.js in Resources */,
-				C2B0D2853081B50000F5BC97 /* 440.js in Resources */,
 			);
 		};
 /* End PBXResourcesBuildPhase section */

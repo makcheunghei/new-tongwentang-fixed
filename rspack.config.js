@@ -26,6 +26,8 @@ module.exports = (env, argv) => {
     output: {
       path: distPath,
       filename: '[name].js',
+      // Both Safari extension targets copy this folder, so lazy chunk IDs can change between builds.
+      ...(vendor === 'safari' ? { chunkFilename: 'chunks/[name].js' } : {}),
       clean: true,
     },
     resolve: { extensions: ['.ts', '.tsx', '.js', '.jsx'] },
