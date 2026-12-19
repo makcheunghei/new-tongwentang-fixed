@@ -41,6 +41,41 @@ const jump = async (text: string) => {
   await press('Enter');
 };
 
+// Simulate the list growing above a focused field after the storage read.
+const pendingRuleJump = async (id = 'chs-tags', query = 'Simplified Chinese tags') => {
+  const pref = getDefaultPref();
+  pref.filter.rules = ['one.test', 'two.test'].map(pattern => ({
+    id: pattern,
+    pattern,
+    target: LangType.s2t,
+    regexp: null,
+  }));
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  getStorage.mockImplementation(async (key: string) => {
+    if (key === 'filter') await pending;
+    return pref;
+  });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const moved = this.id === id && container.querySelector('#rule-search-list .record-row');
+    return new DOMRect(0, moved ? 592 : 321, 250, 44);
+  });
+  await jump(query);
+  const field = input('#' + id);
+  expect(document.activeElement).toBe(field);
+  expect(container.querySelector('#rule-search-list')?.children.length).toBe(0);
+  const scroll = vi.fn();
+  Object.defineProperty(field, 'scrollIntoView', { configurable: true, value: scroll });
+  const focus = vi.spyOn(field, 'focus');
+  const complete = async () => {
+    await act(async () => release());
+    expect(container.querySelectorAll('#rule-search-list .record-row')).toHaveLength(2);
+  };
+  return { field, scroll, focus, complete };
+};
+
 describe('settings search', () => {
   beforeEach(async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -189,6 +224,37 @@ describe('settings search', () => {
     const { base, value } = updatePreference.mock.calls[1][0];
     expect(base.chtTags).toEqual(['zh-tw']);
     expect(value.chtTags).toEqual(['zh-hk']);
+  });
+
+  it.each([
+    ['chs-tags', 'Simplified Chinese tags'],
+    ['cht-tags', 'Traditional Chinese tags'],
+  ])('keeps a first jump to %s in view when saved rules arrive, without refocusing', async (id, query) => {
+    const { field, focus, scroll, complete } = await pendingRuleJump(id, query);
+    window.dispatchEvent(new Event('scroll')); // Deferred event from the initial jump.
+    await complete();
+    expect(document.activeElement).toBe(field);
+    expect(focus).not.toHaveBeenCalled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+    await fill(field, 'zh-hk');
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it.each(['focus', 'page', 'scroll', 'wheel', 'touchmove'])('abandons a pending jump after user %s', async action => {
+    const { focus, scroll, complete } = await pendingRuleJump();
+    if (action === 'focus') await act(async () => input('#rule-search').focus());
+    else if (action === 'page') await jump('debug');
+    else if (action === 'scroll') {
+      vi.stubGlobal('scrollY', 120);
+      window.dispatchEvent(new Event('scroll'));
+      vi.stubGlobal('scrollY', 0);
+    } else window.dispatchEvent(new Event(action));
+
+    const active = document.activeElement;
+    await complete();
+    expect(document.activeElement).toBe(active);
+    expect(focus).not.toHaveBeenCalled();
+    expect(scroll).not.toHaveBeenCalled();
   });
 });
 
