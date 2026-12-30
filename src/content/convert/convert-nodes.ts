@@ -10,11 +10,16 @@ import { collectNodes } from './collect-nodes';
 import { updateLangAttr } from './update-lang-attr';
 import { updateNodes } from './update-nodes';
 
-type SConvertNode = (state: CtState, target: LangType, nodes: Node[] | MutationBatch) => Promise<void>;
+type SConvertNode = (
+  state: CtState,
+  target: LangType,
+  nodes: Node[] | MutationBatch,
+  mode?: 'automatic' | 'phrase',
+) => Promise<void>;
 
 const slotOf = (parsed: ParsedResult): string => (parsed.type === 'TEXT' ? 'TEXT' : parsed.attr);
 
-export const convertNode: SConvertNode = async (state, target, nodes) => {
+export const convertNode: SConvertNode = async (state, target, nodes, mode = 'automatic') => {
   return (state.converting = state.converting
     .catch(() => undefined)
     .then(async () => {
@@ -35,7 +40,7 @@ export const convertNode: SConvertNode = async (state, target, nodes) => {
         }
         const texts = await dispatchBgAction({
           type: 'NodesText',
-          payload: { target, texts: [...indices.keys()] },
+          payload: { target, mode, texts: [...indices.keys()] },
         });
         updateNodes(parsedNodes, texts, indices, (parsed, converted) => {
           rememberConversion(state, parsed.node, slotOf(parsed), parsed.text, converted);

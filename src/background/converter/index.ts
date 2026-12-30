@@ -25,9 +25,23 @@ const getDict = (dir: LangType, type: 'char' | 'phrase'): Promise<DicObj> => {
   return request;
 };
 
-const createRevision = () => {
+const createCache = () => {
   const dictionaries: Partial<Record<LangType, ReturnType<typeof compileDictionary>>> = {};
   const pending = new Map<LangType | undefined, Promise<Converter>>();
+  const converter: Converter = {
+    char: (target, text) => convert(dictionaries[target]!, text, false),
+    phrase: (target, text) => convert(dictionaries[target]!, text, true),
+    set(src) {
+      dictionaries.s2t = compileDictionary(src.s2t);
+      dictionaries.t2s = compileDictionary(src.t2s);
+    },
+  };
+  return { dictionaries, pending, converter };
+};
+
+type Vocabulary = 'standard' | 'preserve';
+
+const createRevision = () => {
   let word: Promise<PrefWord> | undefined;
   const getWord = () =>
     (word ??= bgGetPref().then(
@@ -37,15 +51,7 @@ const createRevision = () => {
         throw error;
       },
     ));
-  const converter: Converter = {
-    char: (target, text) => convert(dictionaries[target]!, text, false),
-    phrase: (target, text) => convert(dictionaries[target]!, text, true),
-    set(src) {
-      dictionaries.s2t = compileDictionary(src.s2t);
-      dictionaries.t2s = compileDictionary(src.t2s);
-    },
-  };
-  return { dictionaries, pending, converter, getWord };
+  return { standard: createCache(), preserve: createCache(), getWord };
 };
 
 let revision = createRevision();
@@ -54,34 +60,52 @@ export const resetConverter = (): void => {
   revision = createRevision();
 };
 
-const loadSources = (target: LangType, word: PrefWord): Promise<DicObj[]> => {
+// Keep contextual spellings such as 头发 → 頭髮 only when each position
+// represents the same character in simplified form. 固件 → 韌體 fails this test.
+const spellingOnly = (source: DicObj, simplified: DicObj): DicObj =>
+  Object.fromEntries(
+    Object.entries(source).filter(([key, value]) => {
+      if (key.length !== value.length) return false;
+      for (let i = 0; i < key.length; i++) {
+        if ((simplified[key[i]] ?? key[i]) !== (simplified[value[i]] ?? value[i])) return false;
+      }
+      return true;
+    }),
+  );
+
+const loadSources = async (target: LangType, word: PrefWord, vocabulary: Vocabulary): Promise<DicObj[]> => {
   const enabled = word.default[target];
   // Both files can contain single-code-unit keys, even in char mode.
-  return Promise.all([
+  const [chars, phrases, simplified] = await Promise.all([
     enabled.char ? getDict(target, 'char') : {},
     enabled.phrase ? getDict(target, 'phrase') : {},
-    word.custom[target],
+    vocabulary === 'preserve' ? getDict(LangType.t2s, 'char') : undefined,
   ]);
+  const custom = word.custom[target];
+  return simplified
+    ? [chars, spellingOnly(phrases, simplified), spellingOnly(custom, simplified)]
+    : [chars, phrases, custom];
 };
 
-const prepare = (current: typeof revision, target?: LangType): Promise<Converter> => {
+const prepare = (current: typeof revision, vocabulary: Vocabulary, target?: LangType): Promise<Converter> => {
+  const cache = current[vocabulary];
   const ready =
     target === undefined
-      ? Promise.all([getConverter(LangType.s2t), getConverter(LangType.t2s)])
+      ? Promise.all([getConverter(LangType.s2t, vocabulary), getConverter(LangType.t2s, vocabulary)])
       : current
           .getWord()
-          .then(word => (current === revision ? loadSources(target, word) : undefined))
+          .then(word => (current === revision ? loadSources(target, word, vocabulary) : undefined))
           .then(sources => {
-            if (sources && current === revision) current.dictionaries[target] = compileDictionary(sources);
+            if (sources && current === revision) cache.dictionaries[target] = compileDictionary(sources);
           });
 
   // A preference change can overtake a fetch. Neither a stale result nor a
   // failure from the retired revision should escape or evict the new request.
   return ready.then(
-    () => (current === revision ? current.converter : getConverter(target)),
+    () => (current === revision ? cache.converter : getConverter(target, vocabulary)),
     error => {
-      if (current !== revision) return getConverter(target);
-      current.pending.delete(target);
+      if (current !== revision) return getConverter(target, vocabulary);
+      cache.pending.delete(target);
       throw error;
     },
   );
@@ -92,13 +116,16 @@ const prepare = (current: typeof revision, target?: LangType): Promise<Converter
 type PreparedConverter<T extends LangType> = Pick<Converter, 'set'> &
   Record<'char' | 'phrase', (target: T, text: string) => string>;
 
-export const getConverter = <T extends LangType = LangType>(target?: T): Promise<PreparedConverter<T>> => {
+export const getConverter = <T extends LangType = LangType>(
+  target?: T,
+  vocabulary: Vocabulary = 'standard',
+): Promise<PreparedConverter<T>> => {
   if (target !== undefined && target !== LangType.s2t && target !== LangType.t2s) {
     return Promise.reject(new TypeError('Unknown conversion target'));
   }
-  const cached = revision.pending.get(target);
+  const cached = revision[vocabulary].pending.get(target);
   if (cached) return cached;
-  const request = prepare(revision, target);
-  revision.pending.set(target, request);
+  const request = prepare(revision, vocabulary, target);
+  revision[vocabulary].pending.set(target, request);
   return request;
 };

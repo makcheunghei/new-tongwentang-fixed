@@ -19,7 +19,7 @@ export const mountRuntimeListener = (state: CtState) => {
 
       switch (action.type) {
         case 'Webpage':
-          return handleCtReqAction(action, convertNode(state, action.payload, [document]));
+          return handleCtReqAction(action, convertNode(state, action.payload, [document], 'phrase'));
         case 'Textarea':
           return handleCtReqAction(action, handleTextarea(action.payload));
         case 'ZhType':

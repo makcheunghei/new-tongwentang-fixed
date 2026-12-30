@@ -11,7 +11,7 @@ export type TextConversionMode = 'char' | 'phrase';
 export type BgActionMap = TActionMap<{
   UpdatePreference: TActionPayload<PreferenceUpdate, boolean>;
   Convert: TActionPayload<{ target: LangType; text: string; mode?: TextConversionMode }, string>;
-  NodesText: TActionPayload<{ target: LangType; texts: string[]; mode?: TextConversionMode }, string[]>;
+  NodesText: TActionPayload<{ target: LangType; texts: string[]; mode?: TextConversionMode | 'automatic' }, string[]>;
   FilterTarget: TActionPayload<void, FilterTarget | undefined>;
   ConvertClipboard: TActionPayload<LangType, void>;
   GetTarget: TActionPayload<{ zhType: ZhType }, MaybeTransTarget>;

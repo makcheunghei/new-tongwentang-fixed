@@ -20,6 +20,8 @@ export const useGeneralOpt = () => {
     void setGeneral('defaultTarget', e.currentTarget.value as LangType);
   const setDetectFallback: ChangeEventHandler<HTMLInputElement> = e =>
     void setGeneral('detectFallback', e.currentTarget.checked ? 'convert' : 'skip');
+  const setAutoVocabulary: ChangeEventHandler<HTMLInputElement> = e =>
+    void setGeneral('autoVocabulary', e.currentTarget.checked);
   const setSpaMode: ChangeEventHandler<HTMLInputElement> = e => void setGeneral('spaMode', e.currentTarget.checked);
   const setUpdateLangAttr: ChangeEventHandler<HTMLInputElement> = e =>
     void setGeneral('updateLangAttr', e.currentTarget.checked);
@@ -47,6 +49,7 @@ export const useGeneralOpt = () => {
     general: generalState,
     setGeneral,
     setAutoConvert,
+    setAutoVocabulary,
     setBrowserAction,
     setDefaultTarget,
     setDetectFallback,

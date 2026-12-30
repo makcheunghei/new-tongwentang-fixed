@@ -14,6 +14,9 @@
   "MSG_AUTO_CONVERT": {
     "message": "自动转换"
   },
+  "MSG_AUTO_VOCABULARY": {
+    "message": "自动转换词汇（例如将“固件”改为“韌體”）"
+  },
   "MSG_BROWSER_ACTION": {
     "message": "图标操作"
   },

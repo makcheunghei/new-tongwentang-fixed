@@ -4,6 +4,10 @@
 
 > 本專案位於 [`makcheunghei/new-tongwentang-fixed`](https://github.com/makcheunghei/new-tongwentang-fixed)。上游專案為 [`tongwentang/tongwentang-extension`](https://github.com/tongwentang/tongwentang-extension)。
 
+## 3.1.1 自動轉換預設保留原有用詞
+
+自動轉換網頁時，「固件与软件」會顯示為「固件與軟件」，「头发」仍會按語境轉為「頭髮」。首次安裝及從舊版升級均預設關閉「一般 → 自動轉換詞彙」。開啟後，自動轉換會依照已啟用的詞庫及自訂規則替換詞彙，例如「固件」轉為「韌體」。更改設定後，重新整理已開啟的網頁即可按原文重新轉換。手動轉換、文字框及剪貼簿沿用原有行為。
+
 ## 2.8.3：修復 iPad 操作面板寬度
 
 修復 iPad Safari 操作面板擠成窄直欄的問題。面板提供獨立於初始 viewport 的最小寬度，避免標題及按鈕逐字換行，並保留手機尺寸及深色模式。

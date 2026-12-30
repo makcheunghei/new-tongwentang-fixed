@@ -19,6 +19,7 @@ export function searchItems(capabilities: BrowserCapabilities) {
 
   const general = addToGroup(PageType.general, 'MSG_GENERAL');
   general('MSG_AUTO_CONVERT', 'AutoConvert', [copy.mode, i18n.getMessage('UI_AUTOMATION')].join(' '));
+  general('MSG_AUTO_VOCABULARY');
   general('MSG_DETECT_FALLBACK');
   if (capabilities.toolbarClick) general('MSG_BROWSER_ACTION', 'BrowserAction');
   general('MSG_DEFAULT_CONVERT', 'DefaultLanguage');

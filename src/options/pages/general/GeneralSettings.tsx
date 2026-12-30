@@ -10,6 +10,7 @@ export const GeneralSettings: FC<{ capabilities: BrowserCapabilities }> = ({ cap
   const {
     general,
     setAutoConvert,
+    setAutoVocabulary,
     setBrowserAction,
     setDefaultTarget,
     setDetectFallback,
@@ -31,6 +32,12 @@ export const GeneralSettings: FC<{ capabilities: BrowserCapabilities }> = ({ cap
         >
           {autoConvertOptions()}
         </Select>
+        <Checkbox
+          isSwitch
+          message="MSG_AUTO_VOCABULARY"
+          checked={general.autoVocabulary === true}
+          onChange={setAutoVocabulary}
+        />
         <Checkbox
           isSwitch={true}
           message="MSG_DETECT_FALLBACK"

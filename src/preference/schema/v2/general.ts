@@ -14,6 +14,7 @@ export const generalSchema: Control<PrefGeneral> = dctrl({
   browserAction: vctrl<BrowserActionOpt>(vldFn(z.enum(['auto', LangType.s2t, LangType.t2s])), 'auto'),
   defaultTarget: vctrl(vldFn(z.enum([LangType.s2t, LangType.t2s])), LangType.s2t),
   detectFallback: vctrl<DetectFallback>(vldFn(z.enum(['skip', 'convert'])), 'skip'),
+  autoVocabulary: isBoolean(false),
   spaMode: isBoolean(true),
   updateLangAttr: isBoolean(false),
   debugMode: isBoolean(false),

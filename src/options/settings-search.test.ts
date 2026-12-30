@@ -106,6 +106,16 @@ describe('settings search', () => {
     vi.clearAllMocks();
   });
 
+  it('only enables automatic vocabulary changes after an explicit click', async () => {
+    await jump('replace vocabulary');
+    const toggle = input('#MSG_AUTO_VOCABULARY');
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.checked).toBe(false);
+    expect(updatePreference).not.toHaveBeenCalled();
+    await click('#MSG_AUTO_VOCABULARY');
+    expect(updatePreference).toHaveBeenCalledExactlyOnceWith({ section: 'general', patch: { autoVocabulary: true } });
+  });
+
   it('opens advanced settings and focuses the selected control without changing its value', async () => {
     await press('/');
     expect(document.activeElement).toBe(search());

@@ -1,6 +1,8 @@
 import { LangType } from 'tongwen-core/dictionaries';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BgReqAction } from '../../service/runtime/background';
+import { getDefaultPref } from '../../preference/default';
+import { bgGetPref } from '../state/storage';
 import { mountRuntimeListener } from './mount-runtime-listener';
 
 type Listener = (action: BgReqAction, sender: object) => Promise<unknown>;
@@ -43,6 +45,21 @@ describe('background conversion messages', () => {
     await expect(listener(message, {})).resolves.toEqual(expected);
     expect(phrase).toHaveBeenCalledTimes(6);
     expect(texts[0]).toBe(first);
+  });
+
+  it('uses the current opt-in for automatic pages and never for manual actions', async () => {
+    const pref = getDefaultPref();
+    vi.mocked(bgGetPref).mockResolvedValue(pref);
+    const target = LangType.s2t;
+    const payload = { target, texts: ['固件与软件'] };
+    const auto = { type: 'NodesText', payload: { ...payload, mode: 'automatic' } } as const;
+    await listener(auto, {});
+    pref.general.autoVocabulary = true;
+    await listener(auto, {});
+    pref.general.autoVocabulary = false;
+    await listener(auto, {});
+    await listener({ type: 'NodesText', payload: { ...payload, mode: 'phrase' } }, {});
+    expect(getConverter.mock.calls).toEqual([[target, 'preserve'], [target], [target, 'preserve'], [target]]);
   });
 
   it('passes direction and mode independently for concurrent single and batch actions', async () => {

@@ -12,6 +12,7 @@ export interface PrefGeneral {
   browserAction: BrowserActionOpt;
   defaultTarget: LangType;
   detectFallback: DetectFallback;
+  autoVocabulary: boolean;
   spaMode: boolean;
   updateLangAttr: boolean;
   debugMode: boolean;

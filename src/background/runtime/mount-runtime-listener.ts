@@ -38,8 +38,14 @@ export function mountRuntimeListener() {
 
     if (action.type === 'NodesText' || action.type === 'Convert') {
       const { target, mode } = action.payload;
-      return getConverter(target).then(converter => {
-        const method = converter[mode ?? 'phrase'];
+      const ready =
+        mode === 'automatic'
+          ? bgGetPref().then(pref =>
+              pref.general.autoVocabulary === true ? getConverter(target) : getConverter(target, 'preserve'),
+            )
+          : getConverter(target);
+      return ready.then(converter => {
+        const method = mode === 'char' ? converter.char : converter.phrase;
         return action.type === 'NodesText'
           ? handleBgReqAction(
               action,

@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { LangType } from 'tongwen-core/dictionaries';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import s2tChar from '../../../node_modules/tongwen-dict/dist/s2t-char.min.json';
+import s2tPhrase from '../../../node_modules/tongwen-dict/dist/s2t-phrase.min.json';
+import t2sChar from '../../../node_modules/tongwen-dict/dist/t2s-char.min.json';
+import t2sPhrase from '../../../node_modules/tongwen-dict/dist/t2s-phrase.min.json';
 import { getDefaultPref } from '../../preference/default';
 
 const { bgGetPref } = vi.hoisted(() => ({ bgGetPref: vi.fn() }));
@@ -27,6 +31,37 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('converter loading', () => {
+  it('keeps vocabulary and contextual characters on automatic pages in both directions', async () => {
+    const { getConverter, resetConverter } = await import('.');
+    const real = {
+      'dictionaries/s2t-char.min.json': s2tChar,
+      'dictionaries/s2t-phrase.min.json': s2tPhrase,
+      'dictionaries/t2s-char.min.json': t2sChar,
+      'dictionaries/t2s-phrase.min.json': t2sPhrase,
+    };
+    fetchFile.mockImplementation(async path => Response.json(real[path]));
+    const [automatic, manual, reverse] = await Promise.all([
+      getConverter(s2t, 'preserve'),
+      getConverter(s2t),
+      getConverter(t2s, 'preserve'),
+    ]);
+    const source = '固件与软件、鼠标、内存、网络、服务器、视频；头发、发展、皇后';
+    const expected = '固件與軟件、鼠標、內存、網絡、服務器、視頻；頭髮、發展、皇后';
+    expect(automatic.phrase(s2t, source)).toBe(expected);
+    expect(automatic.phrase(s2t, expected)).toBe(expected);
+    expect(reverse.phrase(t2s, '韌體與軟體、滑鼠、記憶體')).toBe('韧体与软体、滑鼠、记忆体');
+    expect(manual.phrase(s2t, '固件与软件')).toBe('韌體與軟體');
+    expect(fetchFile).toHaveBeenCalledTimes(4);
+
+    pref.word.custom.s2t = { 固件: '新名稱', 软: '替換', 软件: '應用程式' };
+    resetConverter();
+    expect((await getConverter(s2t, 'preserve')).phrase(s2t, source)).toBe(expected);
+    expect((await getConverter(s2t)).phrase(s2t, '固件与软件')).toBe('新名稱與應用程式');
+    pref.word.default.s2t.phrase = false;
+    resetConverter();
+    expect((await getConverter(s2t, 'preserve')).phrase(s2t, '头发')).toBe('頭發');
+  });
+
   it('shares concurrent requests and prepares only the requested directions', async () => {
     const { getConverter } = await import('.');
     const first = await Promise.all(Array.from({ length: 20 }, () => getConverter(s2t)));

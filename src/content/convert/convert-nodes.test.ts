@@ -72,6 +72,20 @@ describe('conversion lifecycle', () => {
     expect(late.textContent).toBe(convert(source, target));
   });
 
+  it('uses automatic conversion for initial, dynamic and settled text, preserving manual mode', async () => {
+    await mountMutationObserver(state);
+    await convertNode(state, LangType.s2t, [document]);
+    scheduleSettleRescans(state);
+    document.body.append('固件与软件');
+    await flush();
+    await flush(3000);
+    const modes = () =>
+      dispatchBgAction.mock.calls.filter(([a]) => a.type === 'NodesText').map(([a]) => a.payload.mode);
+    expect(modes()).toEqual(['automatic', 'automatic', 'automatic', 'automatic']);
+    await convertNode(state, LangType.s2t, [document], 'phrase');
+    expect(modes().at(-1)).toBe('phrase');
+  });
+
   it('does not overwrite newer text or attributes while a reply is pending', async () => {
     let resolve!: (texts: string[]) => void;
     dispatchBgAction.mockImplementationOnce(
